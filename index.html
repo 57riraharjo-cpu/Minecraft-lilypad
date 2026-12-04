@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>Lilypad QA</title>
+<script src="./cheerpj/loader.js"></script><script src="https://unpkg.com"></script>
+<style>
+*{box-sizing:border-box;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden;touch-action:none;font-family:monospace;color:#0f0}
+#log{display:none;position:fixed;top:52px;left:12px;right:12px;font-size:11px;z-index:8;pointer-events:none;white-space:pre-wrap;max-height:75vh;overflow:hidden;background:rgba(0,0,0,.75);padding:8px;border-radius:6px}
+#controls{position:fixed;inset:0;pointer-events:none;z-index:9999}
+#cheerpjDisplay{position:fixed!important;top:-84px!important;left:0!important;width:100%!important;height:calc(100% + 84px)!important;z-index:2!important;background:#000!important}
+.btn{pointer-events:auto;position:absolute;background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.btn:active{background:rgba(255,255,255,.5)}
+#fps{position:absolute;top:10px;right:108px;height:32px;padding:0 10px;background:rgba(0,0,0,.6);color:#0f0;border:1px solid rgba(0,255,0,.45);border-radius:6px;display:flex;align-items:center;font-weight:700;font-size:12px}
+#esc{top:10px;left:10px;width:42px;height:32px}#inv{top:10px;left:58px;width:42px;height:32px}#drop{top:10px;left:106px;width:44px;height:32px}#chat{top:10px;left:156px;width:44px;height:32px}#qakey{top:10px;left:206px;width:46px;height:32px;background:rgba(60,220,100,.35)}#padbtn{top:10px;left:258px;width:42px;height:32px}#logbtn{top:10px;left:306px;width:42px;height:32px}#f3{top:10px;right:58px;width:42px;height:32px}#f5{top:10px;right:10px;width:42px;height:32px}
+#up{bottom:135px;left:75px;width:55px;height:55px}#down{bottom:15px;left:75px;width:55px;height:55px}#left{bottom:75px;left:15px;width:55px;height:55px}#right{bottom:75px;left:135px;width:55px;height:55px}#sneak{bottom:75px;left:75px;width:55px;height:55px;font-size:10px}
+#jump{bottom:25px;right:25px;width:65px;height:65px}#atk{bottom:105px;right:25px;width:65px;height:55px;background:rgba(255,80,80,.3)}#use{bottom:25px;right:105px;width:65px;height:55px;background:rgba(80,180,255,.3)}
+#hotbar{pointer-events:auto;position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:3px}
+.slot{width:28px;height:28px;background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:4px;font-size:11px;font-weight:700}
+#look-pad{pointer-events:auto;position:absolute;inset:0;z-index:3}
+.desktop .touch-only{display:none!important}.desktop #look-pad{pointer-events:none!important}
+</style>
+</head>
+<body>
+<div id="log">Starting Lilypad QA...</div><div id="look-pad"></div>
+<div id="controls">
+<button class="btn touch-only" id="esc" data-key="Escape" data-code="27">ESC</button><button class="btn touch-only" id="inv" data-key="KeyI" data-code="73">INV</button><button class="btn touch-only" id="drop" data-key="KeyQ" data-code="81">DROP</button><button class="btn touch-only" id="chat" data-key="KeyT" data-code="84">CHAT</button>
+<button class="btn" id="qakey">KEY</button><button class="btn" id="padbtn">PAD</button><button class="btn" id="logbtn">LOG</button><button class="btn" id="hostbtn" style="top:10px;left:354px;width:48px;height:32px;background:rgba(80,160,255,.35)">HOST</button><button class="btn" id="joinbtn" style="top:10px;left:408px;width:48px;height:32px;background:rgba(255,180,60,.35)">JOIN</button><div id="fps">FPS: --</div>
+<button class="btn touch-only" id="f3" data-key="F3" data-code="114">F3</button><button class="btn touch-only" id="f5" data-key="F5" data-code="116">CAM</button>
+<button class="btn touch-only" id="up" data-key="KeyW" data-code="87">W</button><button class="btn touch-only" id="down" data-key="KeyS" data-code="83">S</button><button class="btn touch-only" id="left" data-key="KeyA" data-code="65">A</button><button class="btn touch-only" id="right" data-key="KeyD" data-code="68">D</button><button class="btn touch-only" id="sneak" data-toggle="true" data-key="ShiftLeft" data-code="16">SNEAK</button>
+<button class="btn touch-only" id="atk" data-mouse="0">MINE</button><button class="btn touch-only" id="use" data-mouse="2">PLACE</button><button class="btn touch-only" id="jump" data-key="Space" data-code="32">JUMP</button>
+<div class="touch-only" id="hotbar"></div>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
