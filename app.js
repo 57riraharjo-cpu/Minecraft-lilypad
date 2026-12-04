@@ -1,4 +1,4 @@
-const isT = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+const isT = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || /iPad|iPhone|Android/i.test(navigator.userAgent);
 if (!isT) document.body.classList.add('desktop');
 document.getElementById('padbtn').onclick = () => document.body.classList.toggle('desktop');
 
