@@ -2,8 +2,8 @@ const isT = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || /iPa
 if (!isT) document.body.classList.add('desktop');
 document.getElementById('padbtn').onclick = () => document.body.classList.toggle('desktop');
 
-let ac = null, bgm = null, dc = null;
-const cache = new Map(), bc = new BroadcastChannel('lilypad-mp'), myId = Math.random().toString(36).slice(2, 6).toUpperCase();
+let ac = null, bgm = null;
+const cache = new Map();
 const tracks = ['moon_2.ogg','norway.ogg','ballroom_pianist.ogg','nordic_sanctuary.ogg','sadway.ogg','calm1.ogg','calm2.ogg','calm3.ogg','hal1.ogg','hal2.ogg','hal3.ogg','hal4.ogg','nuance1.ogg','nuance2.ogg','piano1.ogg','piano2.ogg','piano3.ogg'];
 
 const playMus = n => {
@@ -55,43 +55,12 @@ const play3D = async (n, v = 1, p = 1, pan = 0) => {
   s.connect(g); g.connect(pn); pn.connect(ac.destination);
   s.start();
 };
-const pushMp = line => {
-  if (typeof cjFileWrite === 'function') cjFileWrite('/files/mp_' + myId + '.txt', new TextEncoder().encode(line + '\n')).catch(() => {});
-};
-bc.onmessage = e => pushMp(e.data);
-const setupDC = ch => { dc = ch; dc.onmessage = e => pushMp(e.data); };
-
-document.getElementById('hostbtn').onclick = async () => {
-  const hb = document.getElementById('hostbtn');
-  hb.textContent = myId; hb.style.width = '64px';
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:://google.com' }] });
-  setupDC(pc.createDataChannel('mp'));
-  await pc.setLocalDescription(await pc.createOffer());
-  await new Promise(r => { pc.onicecandidate = e => { if (!e.candidate) r(); }; setTimeout(r, 1200); });
-  const offer = btoa(JSON.stringify(pc.localDescription));
-  prompt('Room ' + myId + ' ready! Same-PC tabs sync automatically. For iPad, copy Offer Code:', offer);
-  const ans = prompt('Paste iPad Answer Code here (or Cancel for same-PC tabs):');
-  if (ans) await pc.setRemoteDescription(JSON.parse(atob(ans.trim())));
-};
-
-document.getElementById('joinbtn').onclick = async () => {
-  const offer = prompt('Paste Host Offer Code (or leave blank for same-PC tab):');
-  if (!offer) { alert('Synced with local tabs!'); return; }
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:://google.com' }] });
-  pc.ondatachannel = e => setupDC(e.channel);
-  await pc.setRemoteDescription(JSON.parse(atob(offer.trim())));
-  await pc.setLocalDescription(await pc.createAnswer());
-  await new Promise(r => { pc.onicecandidate = e => { if (!e.candidate) r(); }; setTimeout(r, 1200); });
-  prompt('Copy this Answer Code back to Host:', btoa(JSON.stringify(pc.localDescription)));
-};
 
 const logEl = document.getElementById('log'), say = m => { logEl.textContent += '\n' + m; }, oLog = console.log;
 console.log = (...a) => {
   const m = a.join(' ');
   if (m.startsWith('[SND] ')) { const [n, v, p, pn] = m.slice(6).split('|'); play3D(n, +v, +p, +pn); return; }
   if (m.startsWith('[MUS] ')) { playMus(m.slice(6).trim()); return; }
-  if (m.startsWith('[MP_POS] ')) { const d = 'POS|' + myId + '|' + m.slice(9); bc.postMessage(d); if (dc?.readyState === 'open') dc.send(d); return; }
-  if (m.startsWith('[MP_BLK] ')) { const d = 'BLK|' + m.slice(9); bc.postMessage(d); if (dc?.readyState === 'open') dc.send(d); return; }
   oLog(...a); say(m);
 };
 console.error = (...a) => { oLog(...a); say('ERR: ' + a.join(' ')); };
@@ -106,10 +75,18 @@ for (let i = 1; i <= 9; i++) { const s = document.createElement('button'); s.cla
 
 const getC = () => document.querySelector('#cheerpjDisplay canvas') || document.querySelector('canvas');
 const sendKey = (t, c, k, ch = '') => (getC() || window).dispatchEvent(new KeyboardEvent(t, { key: ch || c, code: c, keyCode: k, which: k, bubbles: true }));
+
 const sendMouse = (t, b, x = innerWidth / 2, y = innerHeight / 2) => {
   const c = getC();
-  if (c) { const r = c.getBoundingClientRect(), cx = r.left + ((x / innerWidth) * r.width), cy = r.top + ((y / innerHeight) * r.height); c.focus(); c.dispatchEvent(new MouseEvent(t, { button: b, buttons: t === 'mousedown' ? (b === 0 ? 1 : 2) : 0, clientX: cx, clientY: cy, bubbles: true })); }
+  if (c) {
+    const r = c.getBoundingClientRect(), cx = r.left + ((x / innerWidth) * r.width), cy = r.top + ((y / innerHeight) * r.height);
+    c.focus();
+    const opts = { button: b, buttons: t === 'mousedown' ? (b === 0 ? 1 : 2) : 0, clientX: cx, clientY: cy, pointerId: 1, pointerType: 'touch', isPrimary: true, bubbles: true };
+    c.dispatchEvent(new PointerEvent(t === 'mousedown' ? 'pointerdown' : t === 'mouseup' ? 'pointerup' : 'pointermove', opts));
+    c.dispatchEvent(new MouseEvent(t, opts));
+  }
 };
+
 const typeKey = async e => {
   e.preventDefault();
   for (const ch of '264555-84644555-1586263-1345928-1275-832091') {
@@ -118,7 +95,8 @@ const typeKey = async e => {
     await new Promise(r => setTimeout(r, 25));
   }
 };
-document.getElementById('qakey').ontouchstart = typeKey; document.getElementById('qakey').onclick = typeKey;
+document.getElementById('qakey').ontouchstart = typeKey;
+document.getElementById('qakey').onclick = typeKey;
 
 let snk = false;
 document.querySelectorAll('.btn,.slot').forEach(el => {
@@ -127,7 +105,8 @@ document.querySelectorAll('.btn,.slot').forEach(el => {
   el.ontouchend = e => { e.preventDefault(); if (el.dataset.mouse !== undefined) sendMouse('mouseup', +el.dataset.mouse); else if (!el.dataset.toggle) sendKey('keyup', el.dataset.key, +el.dataset.code); };
 });
 
-let lx = 0, ly = 0, mv = false; const pad = document.getElementById('look-pad');
+let lx = 0, ly = 0, mv = false;
+const pad = document.getElementById('look-pad');
 pad.ontouchstart = e => { lx = e.touches[0].clientX; ly = e.touches[0].clientY; mv = false; sendMouse('mousemove', 0, lx, ly); };
 pad.ontouchmove = e => { e.preventDefault(); mv = true; const x = e.touches[0].clientX, y = e.touches[0].clientY, dx = x - lx, dy = y - ly; lx = x; ly = y; getC()?.dispatchEvent(new MouseEvent('mousemove', { movementX: dx * 2.2, movementY: dy * 2.2, clientX: x, clientY: y, bubbles: true })); };
 pad.ontouchend = () => { if (!mv) { sendMouse('mousedown', 0, lx, ly); setTimeout(() => sendMouse('mouseup', 0, lx, ly), 50); } };
@@ -139,5 +118,5 @@ try {
   say('2. Display...');
   cheerpjCreateDisplay(innerWidth, innerHeight);
   say('3. Launching...');
-  await cheerpjRunMain('Launch', bp + '/Launch.jar:' + bp + '/minecraft.jar:' + bp + '/lwjgl.jar:' + bp + '/lwjgl_util.jar:' + bp + '/jinput.jar', myId, String(innerWidth), String(innerHeight));
+  await cheerpjRunMain('Launch', bp + '/Launch.jar:' + bp + '/minecraft.jar:' + bp + '/lwjgl.jar:' + bp + '/lwjgl_util.jar:' + bp + '/jinput.jar', 'Player', String(innerWidth), String(innerHeight));
 } catch (e) { say('ERR: ' + e); }
