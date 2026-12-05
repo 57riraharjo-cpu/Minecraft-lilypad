@@ -74,7 +74,11 @@ const hb = document.getElementById('hotbar');
 for (let i = 1; i <= 9; i++) { const s = document.createElement('button'); s.className = 'slot'; s.innerText = i; s.dataset.key = 'Digit' + i; s.dataset.code = 48 + i; hb.appendChild(s); }
 
 const getC = () => document.querySelector('#cheerpjDisplay canvas') || document.querySelector('canvas');
-const sendKey = (t, c, k, ch = '') => (getC() || window).dispatchEvent(new KeyboardEvent(t, { key: ch || c, code: c, keyCode: k, which: k, bubbles: true }));
+const sendKey = (t, c, k, ch = '') => {
+  const ev = new KeyboardEvent(t, { key: ch || c, code: c, keyCode: k, which: k, bubbles: true });
+  window.dispatchEvent(ev);
+  getC()?.dispatchEvent(ev);
+};
 
 const sendMouse = (t, b, x = innerWidth / 2, y = innerHeight / 2) => {
   const c = getC();
@@ -95,28 +99,48 @@ const typeKey = async e => {
     await new Promise(r => setTimeout(r, 25));
   }
 };
-document.getElementById('qakey').ontouchstart = typeKey;
-document.getElementById('qakey').onclick = typeKey;
+document.getElementById('qakey').onpointerdown = typeKey;
 
 let snk = false;
 document.querySelectorAll('.btn,.slot').forEach(el => {
   if (['qakey','logbtn','padbtn','hostbtn','joinbtn'].includes(el.id)) return;
-  el.ontouchstart = e => { e.preventDefault(); if (el.dataset.mouse !== undefined) sendMouse('mousedown', +el.dataset.mouse); else if (el.dataset.toggle) { snk = !snk; el.style.background = snk ? 'rgba(100,255,100,.45)' : ''; sendKey(snk ? 'keydown' : 'keyup', el.dataset.key, +el.dataset.code); } else sendKey('keydown', el.dataset.key, +el.dataset.code); };
-  el.ontouchend = e => { e.preventDefault(); if (el.dataset.mouse !== undefined) sendMouse('mouseup', +el.dataset.mouse); else if (!el.dataset.toggle) sendKey('keyup', el.dataset.key, +el.dataset.code); };
+  el.onpointerdown = e => {
+    e.preventDefault();
+    if (el.dataset.mouse !== undefined) sendMouse('mousedown', +el.dataset.mouse);
+    else if (el.dataset.toggle) { snk = !snk; el.style.background = snk ? 'rgba(100,255,100,.45)' : ''; sendKey(snk ? 'keydown' : 'keyup', el.dataset.key, +el.dataset.code); }
+    else sendKey('keydown', el.dataset.key, +el.dataset.code);
+  };
+  el.onpointerup = e => {
+    e.preventDefault();
+    if (el.dataset.mouse !== undefined) sendMouse('mouseup', +el.dataset.mouse);
+    else if (!el.dataset.toggle) sendKey('keyup', el.dataset.key, +el.dataset.code);
+  };
 });
 
-let lx = 0, ly = 0, mv = false;
+let lx = 0, ly = 0, dragging = false;
 const pad = document.getElementById('look-pad');
-pad.ontouchstart = e => { lx = e.touches[0].clientX; ly = e.touches[0].clientY; mv = false; sendMouse('mousemove', 0, lx, ly); };
-pad.ontouchmove = e => { e.preventDefault(); mv = true; const x = e.touches[0].clientX, y = e.touches[0].clientY, dx = x - lx, dy = y - ly; lx = x; ly = y; getC()?.dispatchEvent(new MouseEvent('mousemove', { movementX: dx * 2.2, movementY: dy * 2.2, clientX: x, clientY: y, bubbles: true })); };
-pad.ontouchend = () => { if (!mv) { sendMouse('mousedown', 0, lx, ly); setTimeout(() => sendMouse('mouseup', 0, lx, ly), 50); } };
+pad.onpointerdown = e => { e.preventDefault(); pad.setPointerCapture(e.pointerId); lx = e.clientX; ly = e.clientY; dragging = true; };
+pad.onpointermove = e => {
+  if (!dragging) return;
+  e.preventDefault();
+  const dx = (e.clientX - lx) * 2.5, dy = (e.clientY - ly) * 2.5;
+  lx = e.clientX; ly = e.clientY;
+  const c = getC();
+  if (c) {
+    c.dispatchEvent(new PointerEvent('pointermove', { movementX: dx, movementY: dy, clientX: e.clientX, clientY: e.clientY, bubbles: true }));
+    c.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: dy, clientX: e.clientX, clientY: e.clientY, bubbles: true }));
+  }
+};
+pad.onpointerup = e => { dragging = false; };
 
+const scale = isT ? 0.65 : 1.0;
+const rw = Math.floor(innerWidth * scale), rh = Math.floor(innerHeight * scale);
 const isL = location.hostname === 'localhost' || location.hostname === '127.0.0.1', rf = location.pathname.split('/')[1], bp = (!isL && rf) ? '/app/' + rf : '/app';
 try {
   say('1. Initializing...');
   await cheerpjInit({ version: 8, memoryLimit: 1073741824, env: [], javaProperties: ['java.library.path=' + bp + '/libraries/', 'jinput.useDefaultPlugin=false'], libraries: { 'libGL.so.1': bp + '/libraries/libgl4es.so', 'liblwjgl.so': bp + '/libraries/liblwjgl.so' }, enableX11: true });
   say('2. Display...');
-  cheerpjCreateDisplay(innerWidth, innerHeight);
+  cheerpjCreateDisplay(rw, rh);
   say('3. Launching...');
-  await cheerpjRunMain('Launch', bp + '/Launch.jar:' + bp + '/minecraft.jar:' + bp + '/lwjgl.jar:' + bp + '/lwjgl_util.jar:' + bp + '/jinput.jar', 'Player', String(innerWidth), String(innerHeight));
+  await cheerpjRunMain('Launch', bp + '/Launch.jar:' + bp + '/minecraft.jar:' + bp + '/lwjgl.jar:' + bp + '/lwjgl_util.jar:' + bp + '/jinput.jar', 'Player', String(rw), String(rh));
 } catch (e) { say('ERR: ' + e); }
